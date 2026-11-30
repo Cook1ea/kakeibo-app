@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>记账</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="记账">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#111317">
+<link rel="apple-touch-icon" sizes="180x180" href="https://cook1ea.github.io/kakeibo-app/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-512.png">
+<link rel="manifest" href="manifest.json">
+<style>
+:root{--bg:#111317;--card:#1a1d24;--line:#262a33;--input:#0f1115;--text:#e8e9ec;--muted:#8b909a;--blue:#5b8cff;--yellow:#f4b942;--red:#ff6b6b}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans",sans-serif}
+body{padding:max(16px, env(safe-area-inset-top)) 16px calc(96px + env(safe-area-inset-bottom))}
+.keybox{max-width:340px;margin:18vh auto 0;text-align:center}
+.keybox img{width:84px;border-radius:20px;margin-bottom:12px}
+.keybox p{color:var(--muted);font-size:14px}
+.hidden{display:none!important}
+h1{font-size:30px;margin:8px 0 0;font-weight:700}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px;margin-top:14px}
+.card h2{font-size:15px;color:var(--muted);margin:0 0 12px;font-weight:600}
+.muted{color:var(--muted)}
+.row{display:flex;align-items:center;gap:10px}
+.between{justify-content:space-between}
+button{font:inherit;color:var(--text);background:var(--input);border:1px solid var(--line);border-radius:14px;padding:10px 14px;cursor:pointer}
+button.primary{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:600;width:100%;padding:15px;font-size:17px;border-radius:16px;margin-top:16px}
+button.danger{color:var(--red)}
+button:disabled{opacity:.5}
+.seg{display:flex;background:var(--input);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.seg button{border:0;border-radius:0;background:none;padding:8px 18px}
+.seg button.on{background:var(--blue);color:#fff}
+.icon{background:none;border:0;font-size:22px;color:var(--muted);padding:6px 10px}
+.nav{justify-content:center;margin-top:12px}
+.total{font-size:44px;font-weight:800;text-align:center;letter-spacing:.5px;margin:4px 0}
+.sub{text-align:center;color:var(--muted);font-size:14px}
+.bar{height:12px;border-radius:6px;background:var(--yellow);overflow:hidden;margin:16px 0 10px}
+.bar>div{height:100%;background:var(--blue)}
+.legend{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:14px}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+.catrow{display:grid;grid-template-columns:72px 1fr auto;align-items:center;gap:12px;margin:10px 0;font-size:15px}
+.track{height:8px;background:var(--line);border-radius:4px;overflow:hidden}
+.fill{height:100%;background:var(--blue);border-radius:4px}
+.catrow b{font-weight:600;font-variant-numeric:tabular-nums}
+.chart{display:flex;align-items:flex-end;gap:6px;height:150px;margin-top:6px}
+.col{flex:1;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;cursor:pointer}
+.col .stack{width:100%;max-width:26px;display:flex;flex-direction:column;border-radius:4px;overflow:hidden;min-height:2px}
+.col .ne{background:var(--blue)}
+.col .un{background:var(--yellow)}
+.col span{font-size:11px;color:var(--muted);margin-top:6px}
+.col.cur span{color:var(--text);font-weight:700}
+.col.cur .stack{outline:2px solid #ffffff55;outline-offset:1px}
+.chartnote{text-align:center;color:var(--muted);font-size:13px;margin-top:10px}
+.item{padding:12px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.item:last-child{border-bottom:0}
+.item .t{display:flex;justify-content:space-between;gap:10px;font-size:16px}
+.item .t span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.item .t b{font-variant-numeric:tabular-nums;white-space:nowrap}
+.item .meta{color:var(--muted);font-size:13px;margin-top:4px;display:flex;gap:12px;flex-wrap:wrap}
+select,input{font:inherit;color:var(--text);background:var(--input);border:1px solid var(--line);border-radius:14px;padding:12px 14px;width:100%;outline:none}
+input:focus,select:focus{border-color:var(--blue)}
+.filters{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;margin-bottom:6px}
+.filters select{padding:9px 10px;font-size:14px}
+label{display:block;color:var(--muted);font-size:14px;margin:14px 0 8px}
+.amount{display:flex;align-items:center;gap:10px}
+.amount span{font-size:30px;color:var(--muted)}
+.amount input{font-size:32px;font-weight:700;padding:10px 14px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border-radius:999px;padding:9px 18px}
+.chip.on{background:var(--blue);border-color:var(--blue);color:#fff}
+.hint{color:var(--muted);font-size:13px;margin-top:8px}
+.tabbar{position:fixed;left:0;right:0;bottom:0;display:flex;background:#161920ee;backdrop-filter:blur(10px);border-top:1px solid var(--line);padding:8px 0 calc(8px + env(safe-area-inset-bottom))}
+.tabbar button{flex:1;background:none;border:0;display:flex;flex-direction:column;align-items:center;gap:2px;color:var(--muted);font-size:12px}
+.tabbar button i{font-style:normal;font-size:22px;line-height:1}
+.tabbar button.on{color:var(--blue)}
+.modal{position:fixed;inset:0;background:#000a;display:flex;align-items:flex-end;justify-content:center;z-index:10}
+.sheet{background:var(--card);border:1px solid var(--line);border-radius:22px 22px 0 0;width:100%;max-width:560px;max-height:92vh;overflow:auto;padding:18px 18px calc(18px + env(safe-area-inset-bottom))}
+.toast{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);background:#2b3040;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:20;max-width:90%}
+.toast.show{opacity:1}
+.loading{text-align:center;color:var(--muted);padding:40px 0}
+.wrap{max-width:640px;margin:0 auto}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<!-- 统计 -->
+<section id="v-stats">
+  <div class="row between">
+    <h1 id="title">记账</h1>
+    <div class="seg"><button id="mMonth" class="on">月</button><button id="mYear">年</button></div>
+    <button class="icon" id="refresh" title="刷新">↻</button>
+  </div>
+  <div class="row nav">
+    <button class="icon" id="prev">‹</button>
+    <button id="now">回到本月</button>
+    <button class="icon" id="next">›</button>
+  </div>
+  <div id="loading" class="loading">读取中…</div>
+  <div id="statsBody" class="hidden">
+    <div class="card">
+      <div class="total" id="total">¥0</div>
+      <div class="sub" id="sub"></div>
+      <div class="bar"><div id="barNec"></div></div>
+      <div class="legend" id="legend"></div>
+    </div>
+    <div class="card"><h2>分类占比</h2><div id="cats"></div></div>
+    <div class="card"><h2 id="chartTitle"></h2><div class="chart" id="chart"></div><div class="chartnote" id="chartNote"></div></div>
+    <div class="card" id="listCard">
+      <h2 id="listTitle"></h2>
+      <div class="filters">
+        <select id="fSrc"></select><select id="fCat"></select><button id="fClear">清除</button>
+      </div>
+      <div id="list"></div>
+    </div>
+    <div class="card hidden" id="monthsCard"><h2>各月合计</h2><div id="months"></div></div>
+  </div>
+</section>
+
+<!-- 记账 -->
+<section id="v-add" class="hidden">
+  <h1>记一笔</h1>
+  <div class="card">
+    <div class="row">
+      <input id="nl" placeholder="午饭定食 980" enterkeyhint="go">
+      <button id="nlGo" style="white-space:nowrap">解析</button>
+    </div>
+    <div class="hint" id="nlHint">一句话记账，也认「昨天 超市 2400」「星巴克咖啡 580」</div>
+  </div>
+  <div class="card" id="addForm"></div>
+  <button class="primary" id="addSave">保存</button>
+</section>
+
+</div>
+
+<nav class="tabbar">
+  <button data-tab="stats" class="on"><i>📊</i>统计</button>
+  <button data-tab="add"><i>＋</i>记账</button>
+</nav>
+
+<div id="modal" class="modal hidden">
+  <div class="sheet">
+    <div class="row between"><h2 style="margin:0;font-size:18px">修改记录</h2><button class="icon" id="mClose">✕</button></div>
+    <div id="editForm"></div>
+    <div class="row" style="margin-top:16px">
+      <button class="danger" id="eDelete" style="flex:1">删除</button>
+      <button id="eSave" style="flex:2;background:var(--blue);border-color:var(--blue);color:#fff;font-weight:600">保存</button>
+    </div>
+    <div class="hint" id="eSrc"></div>
+  </div>
+</div>
+<div id="toast" class="toast"></div>
+
+<script>
+let ROWS = [], CATS = [], NECS = [], DEFNEC = {}, TODAY = '';
+const S = { mode: 'month', y: 0, m: 0 };
+const $ = s => document.querySelector(s);
+const yen = n => '¥' + Math.round(n).toLocaleString('ja-JP');
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const pad = n => String(n).padStart(2, '0');
+const ymKey = (y, m) => y + '-' + pad(m);
+const sum = rs => rs.reduce((t, r) => t + r.a, 0);
+
+const API = 'https://script.google.com/macros/s/AKfycbxuZgVslTdo1_6uC9TviwtqBHy_NDsY97NFuS3Eao8MBPXOGlafMTya6Bkh1H3jLGgn/exec';
+const store = {
+  get() { try { return localStorage.getItem('kb_key') || ''; } catch (e) { return ''; } },
+  set(v) { try { v ? localStorage.setItem('kb_key', v) : localStorage.removeItem('kb_key'); } catch (e) {} },
+};
+async function call(action, ...args) {
+  const res = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify({ key: store.get(), action, args }) });
+  const j = await res.json();
+  if (j.auth === false) { store.set(''); askKey('密钥不对或已更换，请重新输入'); throw new Error('密钥不对'); }
+  if (!j.ok) throw new Error(j.error || '出错了');
+  return j.data;
+}
+function askKey(msg) {
+  document.querySelector('.wrap').innerHTML =
+    '<div class="keybox"><img src="icon-180.png" alt=""><h1>记账</h1>' +
+    '<p>' + (msg || '首次使用请输入密钥（只需一次）') + '</p>' +
+    '<input type="text" name="username" autocomplete="username" value="kakeibo" style="display:none">' +
+    '<input id="keyIn" type="password" autocomplete="current-password" placeholder="密钥" style="margin:10px 0">' +
+    '<button class="primary" id="keyGo" style="margin-top:4px">进入</button></div>';
+  document.querySelector('.tabbar').classList.add('hidden');
+  const go = () => { const v = document.getElementById('keyIn').value.trim(); if (v) { store.set(v); location.reload(); } };
+  document.getElementById('keyGo').onclick = go;
+  document.getElementById('keyIn').onkeydown = e => { if (e.key === 'Enter') go(); };
+}
+function toast(msg) {
+  const t = $('#toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('show'), 2200);
+}
+function errMsg(e) { return (e && e.message ? e.message : String(e)).replace(/^Error:\s*/, ''); }
+
+async function load() {
+  try {
+    const d = await call('getAll');
+    ROWS = d.rows; CATS = d.cats; NECS = d.necs; DEFNEC = d.defaultNec; TODAY = d.today;
+    if (!S.y) { S.y = +TODAY.slice(0, 4); S.m = +TODAY.slice(5, 7); }
+    $('#loading').classList.add('hidden'); $('#statsBody').classList.remove('hidden');
+    render();
+    if (!$('#addForm').dataset.ready) resetAdd();
+  } catch (e) { $('#loading').textContent = '读取失败：' + errMsg(e); }
+}
+
+/* ───── 统计 ───── */
+function render() {
+  const isM = S.mode === 'month';
+  $('#mMonth').classList.toggle('on', isM); $('#mYear').classList.toggle('on', !isM);
+  $('#title').textContent = isM ? `${S.y}年${S.m}月` : `${S.y} 年`;
+  $('#now').textContent = isM ? '回到本月' : '回到今年';
+  const key = isM ? ymKey(S.y, S.m) : String(S.y);
+  const rs = ROWS.filter(r => r.d.startsWith(key));
+  const total = sum(rs), nec = sum(rs.filter(r => r.n === '必要')), un = total - nec;
+  $('#total').textContent = yen(total);
+  let sub = `${rs.length} 笔`;
+  if (!isM) {
+    const n = new Set(rs.map(r => r.d.slice(0, 7))).size;
+    if (n) sub = `${S.y} 年 · ${rs.length} 笔　有记录的 ${n} 个月月均 ${yen(total / n)}`;
+  }
+  $('#sub').textContent = sub;
+  const p = total ? Math.round(nec / total * 100) : 0;
+  $('#barNec').style.width = (total ? nec / total * 100 : 0) + '%';
+  $('#legend').innerHTML =
+    `<span><i class="dot" style="background:var(--blue)"></i>必要 ${yen(nec)} · ${p}%</span>` +
+    `<span><i class="dot" style="background:var(--yellow)"></i>非必要 ${yen(un)} · ${total ? 100 - p : 0}%</span>`;
+  const by = {}; rs.forEach(r => by[r.c] = (by[r.c] || 0) + r.a);
+  const cl = Object.entries(by).sort((a, b) => b[1] - a[1]); const mx = cl.length ? cl[0][1] : 1;
+  $('#cats').innerHTML = cl.map(([c, v]) =>
+    `<div class="catrow"><span>${esc(c)}</span><div class="track"><div class="fill" style="width:${Math.max(2, v / mx * 100)}%"></div></div><b>${yen(v)}</b></div>`
+  ).join('') || '<p class="muted">没有记录</p>';
+  renderChart(isM);
+  $('#listCard').classList.toggle('hidden', !isM);
+  $('#monthsCard').classList.toggle('hidden', isM);
+  if (isM) renderList(rs, key); else renderMonths();
+}
+
+function renderChart(isM) {
+  const ms = [];
+  if (isM) {
+    for (let i = 11; i >= 0; i--) { let y = S.y, m = S.m - i; while (m < 1) { m += 12; y--; } ms.push([y, m]); }
+    $('#chartTitle').textContent = '最近 12 个月';
+  } else {
+    for (let m = 1; m <= 12; m++) ms.push([S.y, m]);
+    $('#chartTitle').textContent = `${S.y} 年各月`;
+  }
+  const data = ms.map(([y, m]) => {
+    const rs = ROWS.filter(r => r.d.startsWith(ymKey(y, m)));
+    return { y, m, t: sum(rs), n: sum(rs.filter(r => r.n === '必要')) };
+  });
+  const mx = Math.max(1, ...data.map(d => d.t));
+  $('#chart').innerHTML = data.map(d => {
+    const cur = isM && d.y === S.y && d.m === S.m;
+    const unH = d.t ? (d.t - d.n) / d.t * 100 : 0;
+    return `<div class="col${cur ? ' cur' : ''}" data-y="${d.y}" data-m="${d.m}">` +
+      `<div class="stack" style="height:${d.t / mx * 100}%"><div class="ne" style="flex:1"></div><div class="un" style="height:${unH}%"></div></div>` +
+      `<span>${pad(d.m)}</span></div>`;
+  }).join('');
+  const has = data.filter(d => d.t);
+  $('#chartNote').innerHTML = has.length
+    ? `这 ${has.length} 个月月均 ${yen(sum(has.map(d => ({ a: d.t }))) / has.length)}<br>点柱子可切换到该月`
+    : '没有记录';
+  document.querySelectorAll('#chart .col').forEach(c => c.onclick = () => {
+    S.mode = 'month'; S.y = +c.dataset.y; S.m = +c.dataset.m; render();
+  });
+}
+
+function fillSelect(sel, label, values) {
+  const cur = sel.value;
+  sel.innerHTML = `<option value="">${label}</option>` + values.map(v => `<option>${esc(v)}</option>`).join('');
+  sel.value = values.includes(cur) ? cur : '';
+}
+
+function renderList(rs, key) {
+  fillSelect($('#fSrc'), '全部来源', [...new Set(rs.map(r => r.s))].sort());
+  fillSelect($('#fCat'), '全部分类', CATS.filter(c => rs.some(r => r.c === c)));
+  const fs = $('#fSrc').value, fc = $('#fCat').value;
+  const list = rs.filter(r => (!fs || r.s === fs) && (!fc || r.c === fc))
+    .sort((a, b) => b.d.localeCompare(a.d) || b.row - a.row);
+  $('#listTitle').textContent = `${key} 明细（${list.length} 笔${fs || fc ? '，合计 ' + yen(sum(list)) : ''}）`;
+  $('#list').innerHTML = list.map(r =>
+    `<div class="item" data-row="${r.row}"><div class="t"><span>${esc(r.m)}</span><b>${yen(r.a)} ›</b></div>` +
+    `<div class="meta"><span>${r.d}</span><span>${esc(r.c)}</span><span>${esc(r.n)}</span><span>${esc(r.s)}</span></div></div>`
+  ).join('') || '<p class="muted">没有记录</p>';
+  document.querySelectorAll('#list .item').forEach(el => el.onclick = () => openEdit(ROWS.find(r => r.row === +el.dataset.row)));
+}
+
+function renderMonths() {
+  let html = '';
+  for (let m = 1; m <= 12; m++) {
+    const rs = ROWS.filter(r => r.d.startsWith(ymKey(S.y, m)));
+    if (!rs.length) continue;
+    const t = sum(rs), n = sum(rs.filter(r => r.n === '必要'));
+    html += `<div class="item" data-m="${m}"><div class="t"><span>${pad(m)} 月</span><b>${yen(t)} ›</b></div>` +
+      `<div class="meta"><span>${rs.length} 笔</span><span>必要 ${yen(n)}</span><span>非必要 ${yen(t - n)}</span></div></div>`;
+  }
+  $('#months').innerHTML = html || '<p class="muted">没有记录</p>';
+  document.querySelectorAll('#months .item').forEach(el => el.onclick = () => { S.mode = 'month'; S.m = +el.dataset.m; render(); window.scrollTo(0, 0); });
+}
+
+$('#mMonth').onclick = () => { S.mode = 'month'; render(); };
+$('#mYear').onclick = () => { S.mode = 'year'; render(); };
+$('#prev').onclick = () => { if (S.mode === 'year') S.y--; else if (--S.m < 1) { S.m = 12; S.y--; } render(); };
+$('#next').onclick = () => { if (S.mode === 'year') S.y++; else if (++S.m > 12) { S.m = 1; S.y++; } render(); };
+$('#now').onclick = () => { S.y = +TODAY.slice(0, 4); S.m = +TODAY.slice(5, 7); render(); };
+$('#refresh').onclick = async () => { toast('刷新中…'); await load(); toast('已刷新'); };
+$('#fSrc').onchange = $('#fCat').onchange = render;
+$('#fClear').onclick = () => { $('#fSrc').value = ''; $('#fCat').value = ''; render(); };
+
+/* ───── 表单（记账 / 修改共用） ───── */
+function formHTML(p) {
+  return `<label>金额</label><div class="amount"><span>¥</span><input id="${p}amount" type="number" inputmode="numeric" placeholder="0"></div>` +
+    `<label>明细</label><input id="${p}title" placeholder="商户名或消费描述">` +
+    `<label>日期</label><input id="${p}date" type="date">` +
+    `<label>分类</label><div class="chips" id="${p}cats">${CATS.map(c => `<button type="button" class="chip" data-v="${c}">${c}</button>`).join('')}</div>` +
+    `<label>必要性</label><div class="chips" id="${p}necs">${NECS.map(c => `<button type="button" class="chip" data-v="${c}">${c}</button>`).join('')}</div>`;
+}
+function setChip(box, v) { box.querySelectorAll('.chip').forEach(b => b.classList.toggle('on', b.dataset.v === v)); }
+function getChip(box) { const b = box.querySelector('.chip.on'); return b ? b.dataset.v : ''; }
+function bindForm(p) {
+  const cats = $('#' + p + 'cats'), necs = $('#' + p + 'necs');
+  cats.querySelectorAll('.chip').forEach(b => b.onclick = () => { setChip(cats, b.dataset.v); setChip(necs, DEFNEC[b.dataset.v]); });
+  necs.querySelectorAll('.chip').forEach(b => b.onclick = () => setChip(necs, b.dataset.v));
+}
+function fillForm(p, r) {
+  $('#' + p + 'amount').value = r.amount || '';
+  $('#' + p + 'title').value = r.title || '';
+  $('#' + p + 'date').value = r.date || TODAY;
+  setChip($('#' + p + 'cats'), r.category || ''); setChip($('#' + p + 'necs'), r.necessity || '');
+}
+function readForm(p) {
+  return {
+    amount: Number($('#' + p + 'amount').value), title: $('#' + p + 'title').value.trim(), date: $('#' + p + 'date').value,
+    category: getChip($('#' + p + 'cats')), necessity: getChip($('#' + p + 'necs')),
+  };
+}
+function check(r) {
+  if (!(r.amount > 0)) return '请输入金额';
+  if (!r.date) return '请选择日期';
+  if (!r.category) return '请选择分类';
+  return '';
+}
+
+/* ───── 记账 ───── */
+function resetAdd() {
+  const f = $('#addForm');
+  if (!f.dataset.ready) { f.innerHTML = formHTML('a'); bindForm('a'); f.dataset.ready = '1'; }
+  fillForm('a', { date: TODAY, category: '日常', necessity: '必要' });
+  $('#nl').value = '';
+  $('#nlHint').textContent = '一句话记账，也认「昨天 超市 2400」「星巴克咖啡 580」';
+}
+async function doParse() {
+  const text = $('#nl').value.trim();
+  if (!text) return toast('先输入一句话');
+  const btn = $('#nlGo'); btn.disabled = true; btn.textContent = '解析中';
+  try {
+    const r = await call('parse', text);
+    fillForm('a', r);
+    $('#nlHint').textContent = '已填好（' + r.note + '），确认没问题就点保存';
+  } catch (e) { toast('解析失败：' + errMsg(e)); }
+  btn.disabled = false; btn.textContent = '解析';
+}
+$('#nlGo').onclick = doParse;
+$('#nl').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); doParse(); } };
+$('#addSave').onclick = async () => {
+  const r = readForm('a'); const bad = check(r); if (bad) return toast(bad);
+  const btn = $('#addSave'); btn.disabled = true;
+  try { await call('addRecord', r); toast(`已记 ${r.title || '未命名'} ${yen(r.amount)}`); resetAdd(); await load(); }
+  catch (e) { toast('保存失败：' + errMsg(e)); }
+  btn.disabled = false;
+};
+
+/* ───── 修改 / 删除 ───── */
+let EDIT = null;
+function openEdit(r) {
+  if (!r) return;
+  EDIT = r;
+  const f = $('#editForm');
+  if (!f.dataset.ready) { f.innerHTML = formHTML('e'); bindForm('e'); f.dataset.ready = '1'; }
+  fillForm('e', { amount: r.a, title: r.m, date: r.d, category: r.c, necessity: r.n });
+  $('#eSrc').textContent = '来源：' + r.s;
+  $('#modal').classList.remove('hidden');
+}
+function closeEdit() { $('#modal').classList.add('hidden'); EDIT = null; }
+$('#mClose').onclick = closeEdit;
+$('#modal').onclick = e => { if (e.target.id === 'modal') closeEdit(); };
+$('#eSave').onclick = async () => {
+  const r = readForm('e'); const bad = check(r); if (bad) return toast(bad);
+  try { await call('updateRecord', EDIT.row, EDIT.k, r); closeEdit(); toast('已保存'); await load(); }
+  catch (e) { toast('保存失败：' + errMsg(e)); }
+};
+$('#eDelete').onclick = async () => {
+  if (!confirm(`删除「${EDIT.m}」${yen(EDIT.a)}？删除后不能恢复。`)) return;
+  try { await call('deleteRecord', EDIT.row, EDIT.k); closeEdit(); toast('已删除'); await load(); }
+  catch (e) { toast('删除失败：' + errMsg(e)); }
+};
+
+/* ───── 底部切换 ───── */
+document.querySelectorAll('.tabbar button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('.tabbar button').forEach(x => x.classList.toggle('on', x === b));
+  $('#v-stats').classList.toggle('hidden', b.dataset.tab !== 'stats');
+  $('#v-add').classList.toggle('hidden', b.dataset.tab !== 'add');
+  window.scrollTo(0, 0);
+});
+
+if (store.get()) load(); else askKey();
+</script>
+</body>
+</html>
