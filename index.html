@@ -139,8 +139,8 @@ label{display:block;color:var(--muted);font-size:14px;margin:14px 0 8px}
       </div>
       <div id="list"></div>
     </div>
-    <div class="card hidden" id="fixedCard"><h2>固定支出清单（每月都要付的）</h2><div class="kv" id="fixed"></div><div class="hint">想省钱先看这里：订阅、保险、通信费砍一项，每年都省。</div></div>
-    <div class="card hidden" id="merchCard"><h2>钱花在哪些地方最多（前 10）</h2><div class="kv" id="merch"></div></div>
+    <div class="card hidden" id="fixedCard"><h2>固定支出清单（每月都要付的）</h2><div id="fixed"></div><div class="hint">想省钱先看这里：订阅、保险、通信费砍一项，每年都省。</div></div>
+    <div class="card hidden" id="merchCard"><h2>钱花在哪些地方最多（前 10）</h2><div id="merch"></div></div>
     <div class="card hidden" id="monthsCard"><h2>各月合计</h2><div id="months"></div></div>
   </div>
 </section>
@@ -397,11 +397,11 @@ function renderYearInsights(rs, total) {
   // 固定支出清单
   const fx = {}; rs.filter(r => r.c === '固定费').forEach(r => { const k = shortName(r.m); (fx[k] = fx[k] || { t: 0, ms: new Set() }); fx[k].t += r.a; fx[k].ms.add(r.d.slice(0, 7)); });
   $('#fixed').innerHTML = Object.entries(fx).sort((a, b) => b[1].t - a[1].t).slice(0, 15)
-    .map(([k, v]) => `<span>${esc(k)}</span><span class="m">${v.ms.size} 个月 · 月均 ${yen(v.t / v.ms.size)}</span><b>${yen(v.t)}</b>`).join('') || '<span class="muted">没有</span>';
+    .map(([k, v]) => `<div class="item" style="cursor:default"><div class="t"><span>${esc(k)}</span><b>${yen(v.t)}</b></div><div class="meta"><span>${v.ms.size} 个月</span><span>月均 ${yen(v.t / v.ms.size)}</span></div></div>`).join('') || '<span class="muted">没有</span>';
   // 商户 Top 10（不含固定费）
   const mc = {}; rs.filter(r => r.c !== '固定费').forEach(r => { const k = shortName(r.m); (mc[k] = mc[k] || { t: 0, c: 0 }); mc[k].t += r.a; mc[k].c++; });
   $('#merch').innerHTML = Object.entries(mc).sort((a, b) => b[1].t - a[1].t).slice(0, 10)
-    .map(([k, v]) => `<span>${esc(k)}</span><span class="m">${v.c} 次</span><b>${yen(v.t)}</b>`).join('');
+    .map(([k, v]) => `<div class="item" style="cursor:default"><div class="t"><span>${esc(k)}</span><b>${yen(v.t)}</b></div><div class="meta"><span>${v.c} 次</span><span>平均每次 ${yen(v.t / v.c)}</span></div></div>`).join('');
 }
 
 function renderChart(isM) {
