@@ -22,6 +22,9 @@ body{padding:max(16px, env(safe-area-inset-top)) 16px calc(96px + env(safe-area-
 .keybox p{color:var(--muted);font-size:14px}
 .hidden{display:none!important}
 h1{font-size:30px;margin:8px 0 0;font-weight:700}
+#v-stats>.row.between{gap:8px}
+#title{font-size:26px;margin:0;white-space:nowrap;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+
 .card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px;margin-top:14px}
 .card h2{font-size:15px;color:var(--muted);margin:0 0 12px;font-weight:600}
 .muted{color:var(--muted)}
@@ -32,7 +35,7 @@ button.primary{background:var(--blue);border-color:var(--blue);color:#fff;font-w
 button.danger{color:var(--red)}
 button:disabled{opacity:.5}
 .seg{display:flex;background:var(--input);border:1px solid var(--line);border-radius:14px;overflow:hidden}
-.seg button{border:0;border-radius:0;background:none;padding:8px 18px}
+.seg button{border:0;border-radius:0;background:none;padding:8px 16px}
 .seg button.on{background:var(--blue);color:#fff}
 .icon{background:none;border:0;font-size:22px;color:var(--muted);padding:6px 10px}
 .nav{justify-content:center;margin-top:12px}
@@ -42,10 +45,10 @@ button:disabled{opacity:.5}
 .bar>div{height:100%;background:var(--blue)}
 .legend{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:14px}
 .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
-.catrow{display:grid;grid-template-columns:72px 1fr auto;align-items:center;gap:12px;margin:10px 0;font-size:15px}
+.catrow{display:grid;grid-template-columns:72px 1fr 92px;align-items:center;gap:12px;margin:10px 0;font-size:15px}
 .track{height:8px;background:var(--line);border-radius:4px;overflow:hidden}
 .fill{height:100%;background:var(--blue);border-radius:4px}
-.catrow b{font-weight:600;font-variant-numeric:tabular-nums}
+.catrow b{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
 .chart{display:flex;align-items:flex-end;gap:6px;height:150px;margin-top:6px}
 .col{flex:1;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;cursor:pointer}
 .col .stack{width:100%;max-width:26px;display:flex;flex-direction:column;border-radius:4px;overflow:hidden;min-height:2px}
@@ -63,8 +66,12 @@ button:disabled{opacity:.5}
 .item .meta{color:var(--muted);font-size:13px;margin-top:4px;display:flex;gap:12px;flex-wrap:wrap}
 select,input{font:inherit;color:var(--text);background:var(--input);border:1px solid var(--line);border-radius:14px;padding:12px 14px;width:100%;outline:none}
 input:focus,select:focus{border-color:var(--blue)}
+select{-webkit-appearance:none;appearance:none;padding-right:30px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%238b909a' stroke-width='2' fill='none'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;text-overflow:ellipsis;white-space:nowrap}
+input[type=date]{-webkit-appearance:none;appearance:none;display:block;min-width:0;max-width:100%;min-height:50px;text-align:left}
+input[type=date]::-webkit-date-and-time-value{text-align:left}
+.topfade{position:fixed;left:0;right:0;top:0;height:env(safe-area-inset-top);background:var(--bg);z-index:5}
 .filters{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;margin-bottom:6px}
-.filters select{padding:9px 10px;font-size:14px}
+.filters select{padding:9px 28px 9px 12px;font-size:14px;min-width:0}
 label{display:block;color:var(--muted);font-size:14px;margin:14px 0 8px}
 .amount{display:flex;align-items:center;gap:10px}
 .amount span{font-size:30px;color:var(--muted)}
@@ -75,7 +82,7 @@ label{display:block;color:var(--muted);font-size:14px;margin:14px 0 8px}
 .hint{color:var(--muted);font-size:13px;margin-top:8px}
 .tabbar{position:fixed;left:0;right:0;bottom:0;display:flex;background:#161920ee;backdrop-filter:blur(10px);border-top:1px solid var(--line);padding:8px 0 calc(8px + env(safe-area-inset-bottom))}
 .tabbar button{flex:1;background:none;border:0;display:flex;flex-direction:column;align-items:center;gap:2px;color:var(--muted);font-size:12px}
-.tabbar button i{font-style:normal;font-size:22px;line-height:1}
+.tabbar button svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .tabbar button.on{color:var(--blue)}
 .modal{position:fixed;inset:0;background:#000a;display:flex;align-items:flex-end;justify-content:center;z-index:10}
 .sheet{background:var(--card);border:1px solid var(--line);border-radius:22px 22px 0 0;width:100%;max-width:560px;max-height:92vh;overflow:auto;padding:18px 18px calc(18px + env(safe-area-inset-bottom))}
@@ -86,6 +93,7 @@ label{display:block;color:var(--muted);font-size:14px;margin:14px 0 8px}
 </style>
 </head>
 <body>
+<div class="topfade"></div>
 <div class="wrap">
 
 <!-- 统计 -->
@@ -138,8 +146,8 @@ label{display:block;color:var(--muted);font-size:14px;margin:14px 0 8px}
 </div>
 
 <nav class="tabbar">
-  <button data-tab="stats" class="on"><i>📊</i>统计</button>
-  <button data-tab="add"><i>＋</i>记账</button>
+  <button data-tab="stats" class="on"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>统计</button>
+  <button data-tab="add"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>记账</button>
 </nav>
 
 <div id="modal" class="modal hidden">
