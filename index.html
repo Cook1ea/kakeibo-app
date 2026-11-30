@@ -314,7 +314,9 @@ function baseline(isM) {
   if (!rs.length) return { ok: false, why: '上个月没有数据' };
   return { ok: true, label: '上月', total: sum(rs), cats: byCat(rs) };
 }
-const shortName = t => String(t).replace(/^[A-ZＡ-Ｚ]{1,2}[／\/]/, '').replace(/[\s　]+/g, ' ').trim().slice(0, 16);
+const ALIAS = [[/住宅ローン|房贷/, '房贷'], [/オオサカガス|大阪ガス/, '大阪ガス'], [/ニ[ユュ]ーロ|ニ[ユュ]－ロ|NURO/i, 'NURO光'], [/スイドウ|水道/, '水道费'], [/カンサイデンリョク|関西電力|电费/, '电费']];
+const shortName = t => { const x = String(t).normalize('NFKC'); for (const [re, n] of ALIAS) if (re.test(x)) return n;
+  return x.replace(/^[A-Z]{1,2}[\/]/, '').replace(/\d{4}[\/／]\d{1,2}/g, '').replace(/\s+/g, ' ').trim().slice(0, 16); };
 
 function renderMonthInsights(rs, total) {
   $('#insTitle').textContent = '本月要点';
@@ -330,7 +332,7 @@ function renderMonthInsights(rs, total) {
       `<small>固定费 ${yen(fixed)} ＋ 变动支出 ${yen(vari)}</small>`);
   }
   // 2. 本月进度与预测
-  if (isCur) {
+  if (isCur && +TODAY.slice(8, 10) < new Date(S.y, S.m, 0).getDate()) {
     const day = +TODAY.slice(8, 10), dim = new Date(S.y, S.m, 0).getDate();
     const proj = fixed + vari / day * dim;
     out.push(`已过 ${day}/${dim} 天，变动支出日均 <b>${yen(vari / day)}</b>，照这个速度月底约 <b>${yen(proj)}</b>` +
@@ -347,7 +349,7 @@ function renderMonthInsights(rs, total) {
         `<small>最大几笔：${top.map(r => `${esc(shortName(r.m))} ${yen(r.a)}`).join('、')}</small>`);
     }
     const low = diffs[diffs.length - 1];
-    if (low && low[1] < -3000) out.push(`<b>${esc(low[0])}</b> 比平时少 <b class="down">${yen(-low[1])}</b>，做得好`);
+    if (low && low[1] < -3000) out.push(`<b>${esc(low[0])}</b> 比平时少 <b class="down">${yen(-low[1])}</b>`);
   }
   // 4. 非必要比例
   const un = sum(rs.filter(r => r.n !== '必要'));
