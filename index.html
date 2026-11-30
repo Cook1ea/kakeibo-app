@@ -314,7 +314,7 @@ function baseline(isM) {
   if (!rs.length) return { ok: false, why: '上个月没有数据' };
   return { ok: true, label: '上月', total: sum(rs), cats: byCat(rs) };
 }
-const ALIAS = [[/住宅ローン|房贷/, '房贷'], [/オオサカガス|大阪ガス/, '大阪ガス'], [/ニ[ユュ]ーロ|ニ[ユュ]－ロ|NURO/i, 'NURO光'], [/スイドウ|水道/, '水道费'], [/カンサイデンリョク|関西電力|电费/, '电费']];
+const ALIAS = [[/住宅ローン|房贷/, '房贷'], [/オオサカガス|大阪ガス/, '大阪ガス'], [/ニ[ユュ][ー－-]ロ|NURO/i, 'NURO光'], [/モノレ/, '大阪モノレール'], [/スイドウ|水道/, '水道费'], [/カンサイデンリョク|関西電力|电费/, '电费']];
 const shortName = t => { const x = String(t).normalize('NFKC'); for (const [re, n] of ALIAS) if (re.test(x)) return n;
   return x.replace(/^[A-Z]{1,2}[\/]/, '').replace(/\d{4}[\/／]\d{1,2}/g, '').replace(/\s+/g, ' ').trim().slice(0, 16); };
 
