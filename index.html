@@ -330,10 +330,11 @@ function baseline(isM) {
   if (!rs.length) return { ok: false, why: '上个月没有数据' };
   return { ok: true, label: '上月', total: sum(rs), cats: byCat(rs) };
 }
-const dispName = t => String(t).normalize('NFKC').replace(/\s+/g, ' ').trim();
+const nk = t => String(t).normalize('NFKC').replace(/([ァ-ヶー])-/g, '$1ー');
+const dispName = t => nk(t).replace(/^(AP|QP|ID)\//, '').replace(/\s+/g, ' ').trim();
 const srcName = v => ({ 'エポスカード': 'エポス', '三菱UFJカード': '三菱UFJ' }[v] || v);
 const ALIAS = [[/住宅ローン|房贷/, '房贷'], [/オオサカガス|大阪ガス/, '大阪ガス'], [/ニ[ユュ][ー－-]ロ|NURO/i, 'NURO光'], [/モノレ/, '大阪モノレール'], [/スイドウ|水道/, '水道费'], [/カンサイデンリョク|関西電力|电费/, '电费']];
-const shortName = t => { const x = String(t).normalize('NFKC'); for (const [re, n] of ALIAS) if (re.test(x)) return n;
+const shortName = t => { const x = nk(t); for (const [re, n] of ALIAS) if (re.test(x)) return n;
   return x.replace(/^[A-Z]{1,2}[\/]/, '').replace(/\d{4}[\/／]\d{1,2}/g, '').replace(/\s+/g, ' ').trim().slice(0, 16); };
 
 const LI = (title, val, cls, small) =>
