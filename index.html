@@ -45,7 +45,7 @@ button:disabled{opacity:.5}
 .bar>div{height:100%;background:var(--blue)}
 .legend{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:14px}
 .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
-.catrow{display:grid;grid-template-columns:72px 1fr 92px;align-items:center;gap:12px;margin:10px 0;font-size:15px}
+.catrow{display:grid;grid-template-columns:68px 1fr 84px 54px;align-items:center;gap:12px;margin:10px 0;font-size:15px}
 .track{height:8px;background:var(--line);border-radius:4px;overflow:hidden}
 .fill{height:100%;background:var(--blue);border-radius:4px}
 .catrow b{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
@@ -90,6 +90,19 @@ label{display:block;color:var(--muted);font-size:14px;margin:14px 0 8px}
 .toast.show{opacity:1}
 .loading{text-align:center;color:var(--muted);padding:40px 0}
 .wrap{max-width:640px;margin:0 auto}
+.cardhead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}
+.cardhead h2{margin:0}
+.seg.sm button{padding:5px 10px;font-size:13px}
+.catrow em,.d{font-style:normal;font-size:12px;text-align:right;white-space:nowrap}
+.up{color:#ff8a7a}.down{color:#5fd39a}.flat,.na{color:var(--muted)}
+.cmptotal{font-size:14px;color:var(--muted);margin:-2px 0 6px}
+.ins{list-style:none;margin:0;padding:0}
+.ins li{padding:10px 0;border-bottom:1px solid var(--line);font-size:15px;line-height:1.55}
+.ins li:last-child{border-bottom:0}
+.ins li small{display:block;color:var(--muted);font-size:13px;margin-top:2px}
+.kv{display:grid;grid-template-columns:1fr auto auto;gap:4px 12px;font-size:14px;align-items:center}
+.kv b{font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
+.kv span.m{color:var(--muted);font-size:12px;text-align:right}
 </style>
 </head>
 <body>
@@ -116,7 +129,8 @@ label{display:block;color:var(--muted);font-size:14px;margin:14px 0 8px}
       <div class="bar"><div id="barNec"></div></div>
       <div class="legend" id="legend"></div>
     </div>
-    <div class="card"><h2>分类占比</h2><div id="cats"></div></div>
+    <div class="card" id="insCard"><h2 id="insTitle">本月要点</h2><ul class="ins" id="ins"></ul></div>
+    <div class="card"><div class="cardhead"><h2>分类占比</h2><div class="seg sm" id="cmpSeg"></div></div><div class="cmptotal" id="cmpTotal"></div><div id="cats"></div></div>
     <div class="card"><h2 id="chartTitle"></h2><div class="chart" id="chart"></div><div class="chartnote" id="chartNote"></div></div>
     <div class="card" id="listCard">
       <h2 id="listTitle"></h2>
@@ -125,6 +139,8 @@ label{display:block;color:var(--muted);font-size:14px;margin:14px 0 8px}
       </div>
       <div id="list"></div>
     </div>
+    <div class="card hidden" id="fixedCard"><h2>固定支出清单（每月都要付的）</h2><div class="kv" id="fixed"></div><div class="hint">想省钱先看这里：订阅、保险、通信费砍一项，每年都省。</div></div>
+    <div class="card hidden" id="merchCard"><h2>钱花在哪些地方最多（前 10）</h2><div class="kv" id="merch"></div></div>
     <div class="card hidden" id="monthsCard"><h2>各月合计</h2><div id="months"></div></div>
   </div>
 </section>
@@ -165,7 +181,7 @@ label{display:block;color:var(--muted);font-size:14px;margin:14px 0 8px}
 
 <script>
 let ROWS = [], CATS = [], NECS = [], DEFNEC = {}, TODAY = '';
-const S = { mode: 'month', y: 0, m: 0 };
+const S = { mode: 'month', y: 0, m: 0, cmp: 'prev' };
 const $ = s => document.querySelector(s);
 const yen = n => '¥' + Math.round(n).toLocaleString('ja-JP');
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -236,15 +252,154 @@ function render() {
   $('#legend').innerHTML =
     `<span><i class="dot" style="background:var(--blue)"></i>必要 ${yen(nec)} · ${p}%</span>` +
     `<span><i class="dot" style="background:var(--yellow)"></i>非必要 ${yen(un)} · ${total ? 100 - p : 0}%</span>`;
-  const by = {}; rs.forEach(r => by[r.c] = (by[r.c] || 0) + r.a);
+  const by = byCat(rs);
+  const base = baseline(isM);
+  $('#cmpSeg').innerHTML = (isM ? [['prev', '比上月'], ['avg3', '比3月均'], ['yoy', '比去年']] : [['yoy', '比去年同期']])
+    .map(([k, l]) => `<button data-k="${k}" class="${(isM ? S.cmp : 'yoy') === k ? 'on' : ''}">${l}</button>`).join('');
+  document.querySelectorAll('#cmpSeg button').forEach(b => b.onclick = () => { S.cmp = b.dataset.k; render(); });
+  $('#cmpTotal').innerHTML = base.ok
+    ? `合计 ${yen(total)}，${base.label} ${yen(base.total)}　${delta(total, base.total)}`
+    : `<span class="na">${base.why}</span>`;
   const cl = Object.entries(by).sort((a, b) => b[1] - a[1]); const mx = cl.length ? cl[0][1] : 1;
   $('#cats').innerHTML = cl.map(([c, v]) =>
-    `<div class="catrow"><span>${esc(c)}</span><div class="track"><div class="fill" style="width:${Math.max(2, v / mx * 100)}%"></div></div><b>${yen(v)}</b></div>`
+    `<div class="catrow"><span>${esc(c)}</span><div class="track"><div class="fill" style="width:${Math.max(2, v / mx * 100)}%"></div></div><b>${yen(v)}</b>${base.ok ? delta(v, base.cats[c] || 0) : '<em class="na">—</em>'}</div>`
   ).join('') || '<p class="muted">没有记录</p>';
+  if (isM) renderMonthInsights(rs, total); else renderYearInsights(rs, total);
   renderChart(isM);
   $('#listCard').classList.toggle('hidden', !isM);
   $('#monthsCard').classList.toggle('hidden', isM);
+  $('#fixedCard').classList.toggle('hidden', isM);
+  $('#merchCard').classList.toggle('hidden', isM);
   if (isM) renderList(rs, key); else renderMonths();
+}
+
+/* ───── 分析 ───── */
+const mRows = (y, m) => ROWS.filter(r => r.d.startsWith(ymKey(y, m)));
+function shiftM(y, m, k) { m += k; while (m < 1) { m += 12; y--; } while (m > 12) { m -= 12; y++; } return [y, m]; }
+function byCat(rs) { const o = {}; rs.forEach(r => o[r.c] = (o[r.c] || 0) + r.a); return o; }
+function delta(cur, base) {
+  if (!base) return cur ? '<em class="up">新增</em>' : '<em class="flat">—</em>';
+  const p = Math.round((cur - base) / base * 100);
+  if (Math.abs(p) < 3) return '<em class="flat">持平</em>';
+  return `<em class="${p > 0 ? 'up' : 'down'}">${p > 0 ? '↑' : '↓'}${Math.abs(p) > 999 ? '999+' : Math.abs(p)}%</em>`;
+}
+function firstYM() { return ROWS.reduce((a, r) => r.d < a ? r.d : a, '9999').slice(0, 7); }
+function nextYoY() { const f = firstYM(); return `${+f.slice(0, 4) + 1} 年 ${+f.slice(5, 7)} 月`; }
+function avgMonths(list) {
+  const has = list.filter(([y, m]) => mRows(y, m).length);
+  if (!has.length) return null;
+  const cats = {}; let total = 0;
+  has.forEach(([y, m]) => { const rs = mRows(y, m); total += sum(rs); Object.entries(byCat(rs)).forEach(([c, v]) => cats[c] = (cats[c] || 0) + v); });
+  Object.keys(cats).forEach(c => cats[c] /= has.length);
+  return { total: total / has.length, cats, n: has.length };
+}
+function baseline(isM) {
+  if (!isM) {
+    const lastM = S.y === +TODAY.slice(0, 4) ? +TODAY.slice(5, 7) : 12;
+    const rs = ROWS.filter(r => r.d.startsWith(String(S.y - 1)) && +r.d.slice(5, 7) <= lastM);
+    if (!rs.length) return { ok: false, why: `${S.y - 1} 年没有数据，${nextYoY()}起自动显示同比` };
+    return { ok: true, label: `去年同期(1–${lastM}月)`, total: sum(rs), cats: byCat(rs) };
+  }
+  if (S.cmp === 'yoy') {
+    const rs = mRows(S.y - 1, S.m);
+    if (!rs.length) return { ok: false, why: `去年 ${S.m} 月没有数据，${nextYoY()}起自动显示同比` };
+    return { ok: true, label: '去年同月', total: sum(rs), cats: byCat(rs) };
+  }
+  if (S.cmp === 'avg3') {
+    const a = avgMonths([1, 2, 3].map(k => shiftM(S.y, S.m, -k)));
+    if (!a) return { ok: false, why: '前 3 个月没有数据' };
+    return { ok: true, label: `前${a.n}个月平均`, total: a.total, cats: a.cats };
+  }
+  const [py, pm] = shiftM(S.y, S.m, -1); const rs = mRows(py, pm);
+  if (!rs.length) return { ok: false, why: '上个月没有数据' };
+  return { ok: true, label: '上月', total: sum(rs), cats: byCat(rs) };
+}
+const shortName = t => String(t).replace(/^[A-ZＡ-Ｚ]{1,2}[／\/]/, '').replace(/[\s　]+/g, ' ').trim().slice(0, 16);
+
+function renderMonthInsights(rs, total) {
+  $('#insTitle').textContent = '本月要点';
+  const out = [];
+  const isCur = ymKey(S.y, S.m) === TODAY.slice(0, 7);
+  const fixed = sum(rs.filter(r => r.c === '固定费')), vari = total - fixed;
+  const avg3 = avgMonths([1, 2, 3].map(k => shiftM(S.y, S.m, -k)));
+  if (!rs.length) { $('#ins').innerHTML = '<li class="muted">这个月还没有记录</li>'; return; }
+  // 1. 总体
+  if (avg3) {
+    const d = total - avg3.total;
+    out.push(`总共 <b>${yen(total)}</b>，比前 ${avg3.n} 个月平均${d >= 0 ? '多' : '少'} <b class="${d >= 0 ? 'up' : 'down'}">${yen(Math.abs(d))}</b>` +
+      `<small>固定费 ${yen(fixed)} ＋ 变动支出 ${yen(vari)}</small>`);
+  }
+  // 2. 本月进度与预测
+  if (isCur) {
+    const day = +TODAY.slice(8, 10), dim = new Date(S.y, S.m, 0).getDate();
+    const proj = fixed + vari / day * dim;
+    out.push(`已过 ${day}/${dim} 天，变动支出日均 <b>${yen(vari / day)}</b>，照这个速度月底约 <b>${yen(proj)}</b>` +
+      `<small>信用卡还没导入的部分不在里面，实际会更多一点</small>`);
+  }
+  // 3. 涨得最多的分类
+  if (avg3) {
+    const by = byCat(rs);
+    const diffs = Object.keys({ ...by, ...avg3.cats }).map(c => [c, (by[c] || 0) - (avg3.cats[c] || 0)]).sort((a, b) => b[1] - a[1]);
+    const [c, d] = diffs[0] || [];
+    if (c && d > 3000) {
+      const top = rs.filter(r => r.c === c).sort((a, b) => b.a - a.a).slice(0, 3);
+      out.push(`多花主要在 <b>${esc(c)}</b>：比平时多 <b class="up">${yen(d)}</b>` +
+        `<small>最大几笔：${top.map(r => `${esc(shortName(r.m))} ${yen(r.a)}`).join('、')}</small>`);
+    }
+    const low = diffs[diffs.length - 1];
+    if (low && low[1] < -3000) out.push(`<b>${esc(low[0])}</b> 比平时少 <b class="down">${yen(-low[1])}</b>，做得好`);
+  }
+  // 4. 非必要比例
+  const un = sum(rs.filter(r => r.n !== '必要'));
+  const prevs = [1, 2, 3].map(k => mRows(...shiftM(S.y, S.m, -k))).filter(x => x.length);
+  if (total) {
+    let s2 = `非必要花了 <b>${yen(un)}</b>，占 ${Math.round(un / total * 100)}%`;
+    if (prevs.length) {
+      const pr = prevs.reduce((a, x) => a + sum(x.filter(r => r.n !== '必要')), 0) / prevs.reduce((a, x) => a + sum(x), 0);
+      s2 += `<small>前 ${prevs.length} 个月平均占 ${Math.round(pr * 100)}%</small>`;
+    }
+    out.push(s2);
+  }
+  // 5. 最大几笔（不含固定费）
+  const big = rs.filter(r => r.c !== '固定费').sort((a, b) => b.a - a.a).slice(0, 3);
+  if (big.length) out.push(`固定费以外最大的 ${big.length} 笔<small>${big.map(r => `${r.d.slice(5)} ${esc(shortName(r.m))} ${yen(r.a)}`).join('<br>')}</small>`);
+  // 6. 同比
+  const ly = mRows(S.y - 1, S.m);
+  if (ly.length) { const d = total - sum(ly); out.push(`去年 ${S.m} 月是 ${yen(sum(ly))}，今年${d >= 0 ? '多' : '少'} <b class="${d >= 0 ? 'up' : 'down'}">${yen(Math.abs(d))}</b>`); }
+  else out.push(`<span class="muted">今年是记账第一年，去年同月没有数据。${nextYoY()}起这里会自动出现同比。</span>`);
+  $('#ins').innerHTML = out.map(x => `<li>${x}</li>`).join('');
+}
+
+function renderYearInsights(rs, total) {
+  $('#insTitle').textContent = `${S.y} 年要点`;
+  if (!rs.length) { $('#ins').innerHTML = '<li class="muted">没有记录</li>'; $('#fixed').innerHTML = $('#merch').innerHTML = ''; return; }
+  const months = [...new Set(rs.map(r => r.d.slice(0, 7)))].sort();
+  const n = months.length;
+  const fixed = sum(rs.filter(r => r.c === '固定费')), vari = total - fixed;
+  const out = [];
+  out.push(`${n} 个月共 <b>${yen(total)}</b>，月均 <b>${yen(total / n)}</b>` +
+    `<small>固定费月均 ${yen(fixed / n)}（${Math.round(fixed / total * 100)}%）＋ 变动支出月均 ${yen(vari / n)}</small>`);
+  const isCurY = S.y === +TODAY.slice(0, 4);
+  if (isCurY && n) {
+    const remain = 12 - +TODAY.slice(5, 7);
+    if (remain > 0) out.push(`照月均算，全年大约 <b>${yen(total + total / n * remain)}</b><small>还剩 ${remain} 个月</small>`);
+  }
+  const mv = months.map(k => { const x = rs.filter(r => r.d.startsWith(k)); return [k, sum(x.filter(r => r.c !== '固定费'))]; }).sort((a, b) => b[1] - a[1]);
+  if (mv.length > 1) out.push(`变动支出最多：<b>${+mv[0][0].slice(5)} 月 ${yen(mv[0][1])}</b>；最少：<b>${+mv[mv.length - 1][0].slice(5)} 月 ${yen(mv[mv.length - 1][1])}</b>` +
+    `<small>差了 ${yen(mv[0][1] - mv[mv.length - 1][1])}，看看多的那个月花在哪（点下方柱子）</small>`);
+  const un = sum(rs.filter(r => r.n !== '必要'));
+  out.push(`非必要共 <b>${yen(un)}</b>，占 ${Math.round(un / total * 100)}%，月均 ${yen(un / n)}<small>如果非必要每月少 1 万，一年就多存 12 万</small>`);
+  const ly = ROWS.filter(r => r.d.startsWith(String(S.y - 1)));
+  if (!ly.length) out.push(`<span class="muted">今年是记账第一年，没有去年可以比。${nextYoY()}起会自动出现同比。</span>`);
+  $('#ins').innerHTML = out.map(x => `<li>${x}</li>`).join('');
+  // 固定支出清单
+  const fx = {}; rs.filter(r => r.c === '固定费').forEach(r => { const k = shortName(r.m); (fx[k] = fx[k] || { t: 0, ms: new Set() }); fx[k].t += r.a; fx[k].ms.add(r.d.slice(0, 7)); });
+  $('#fixed').innerHTML = Object.entries(fx).sort((a, b) => b[1].t - a[1].t).slice(0, 15)
+    .map(([k, v]) => `<span>${esc(k)}</span><span class="m">${v.ms.size} 个月 · 月均 ${yen(v.t / v.ms.size)}</span><b>${yen(v.t)}</b>`).join('') || '<span class="muted">没有</span>';
+  // 商户 Top 10（不含固定费）
+  const mc = {}; rs.filter(r => r.c !== '固定费').forEach(r => { const k = shortName(r.m); (mc[k] = mc[k] || { t: 0, c: 0 }); mc[k].t += r.a; mc[k].c++; });
+  $('#merch').innerHTML = Object.entries(mc).sort((a, b) => b[1].t - a[1].t).slice(0, 10)
+    .map(([k, v]) => `<span>${esc(k)}</span><span class="m">${v.c} 次</span><b>${yen(v.t)}</b>`).join('');
 }
 
 function renderChart(isM) {
