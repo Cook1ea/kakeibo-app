@@ -15,6 +15,7 @@
 <style>
 :root{--bg:#111317;--card:#1a1d24;--line:#262a33;--input:#0f1115;--text:#e8e9ec;--muted:#8b909a;--blue:#5b8cff;--yellow:#f4b942;--red:#ff6b6b}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 html,body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans",sans-serif}
 body{padding:max(16px, env(safe-area-inset-top)) 16px calc(96px + env(safe-area-inset-bottom))}
 .keybox{max-width:340px;margin:18vh auto 0;text-align:center}
@@ -22,8 +23,11 @@ body{padding:max(16px, env(safe-area-inset-top)) 16px calc(96px + env(safe-area-
 .keybox p{color:var(--muted);font-size:14px}
 .hidden{display:none!important}
 h1{font-size:30px;margin:8px 0 0;font-weight:700}
-#v-stats>.row.between{gap:8px}
-#title{font-size:26px;margin:0;white-space:nowrap;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.head1 h1{margin:0;font-size:28px;white-space:nowrap}
+.head2{margin-top:10px}
+.navg{gap:2px}
+.navg #now{padding:8px 14px;font-size:15px}
+.icon{line-height:1}
 
 .card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px;margin-top:14px}
 .card h2{font-size:15px;color:var(--muted);margin:0 0 12px;font-weight:600}
@@ -63,7 +67,8 @@ button:disabled{opacity:.5}
 .item .t{display:flex;justify-content:space-between;gap:10px;font-size:16px}
 .item .t span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .item .t b{font-variant-numeric:tabular-nums;white-space:nowrap}
-.item .meta{color:var(--muted);font-size:13px;margin-top:4px;display:flex;gap:12px;flex-wrap:wrap}
+.item .meta{color:var(--muted);font-size:13px;margin-top:4px;display:flex;gap:10px;white-space:nowrap;overflow:hidden}
+.item .meta span:last-child{overflow:hidden;text-overflow:ellipsis}
 select,input{font:inherit;color:var(--text);background:var(--input);border:1px solid var(--line);border-radius:14px;padding:12px 14px;width:100%;outline:none}
 input:focus,select:focus{border-color:var(--blue)}
 select{-webkit-appearance:none;appearance:none;padding-right:30px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%238b909a' stroke-width='2' fill='none'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;text-overflow:ellipsis;white-space:nowrap}
@@ -97,7 +102,11 @@ label{display:block;color:var(--muted);font-size:14px;margin:14px 0 8px}
 .up{color:#ff8a7a}.down{color:#5fd39a}.flat,.na{color:var(--muted)}
 .cmptotal{font-size:14px;color:var(--muted);margin:-2px 0 6px}
 .ins{list-style:none;margin:0;padding:0}
-.ins li{padding:10px 0;border-bottom:1px solid var(--line);font-size:15px;line-height:1.55}
+.ins li{padding:11px 0;border-bottom:1px solid var(--line);font-size:15px;line-height:1.5}
+.ins .h{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.ins .h>span{min-width:0}
+.ins .h>b{white-space:nowrap;font-size:16px;font-variant-numeric:tabular-nums}
+.ins b{white-space:nowrap}
 .ins li:last-child{border-bottom:0}
 .ins li small{display:block;color:var(--muted);font-size:13px;margin-top:2px}
 .kv{display:grid;grid-template-columns:1fr auto auto;gap:4px 12px;font-size:14px;align-items:center}
@@ -111,15 +120,17 @@ label{display:block;color:var(--muted);font-size:14px;margin:14px 0 8px}
 
 <!-- 统计 -->
 <section id="v-stats">
-  <div class="row between">
+  <div class="row between head1">
     <h1 id="title">记账</h1>
-    <div class="seg"><button id="mMonth" class="on">月</button><button id="mYear">年</button></div>
     <button class="icon" id="refresh" title="刷新">↻</button>
   </div>
-  <div class="row nav">
-    <button class="icon" id="prev">‹</button>
-    <button id="now">回到本月</button>
-    <button class="icon" id="next">›</button>
+  <div class="row between head2">
+    <div class="seg"><button id="mMonth" class="on">月</button><button id="mYear">年</button></div>
+    <div class="row navg">
+      <button class="icon" id="prev">‹</button>
+      <button id="now">回到本月</button>
+      <button class="icon" id="next">›</button>
+    </div>
   </div>
   <div id="loading" class="loading">读取中…</div>
   <div id="statsBody" class="hidden">
@@ -314,62 +325,65 @@ function baseline(isM) {
   if (!rs.length) return { ok: false, why: '上个月没有数据' };
   return { ok: true, label: '上月', total: sum(rs), cats: byCat(rs) };
 }
+const dispName = t => String(t).normalize('NFKC').replace(/\s+/g, ' ').trim();
+const srcName = v => ({ 'エポスカード': 'エポス', '三菱UFJカード': '三菱UFJ' }[v] || v);
 const ALIAS = [[/住宅ローン|房贷/, '房贷'], [/オオサカガス|大阪ガス/, '大阪ガス'], [/ニ[ユュ][ー－-]ロ|NURO/i, 'NURO光'], [/モノレ/, '大阪モノレール'], [/スイドウ|水道/, '水道费'], [/カンサイデンリョク|関西電力|电费/, '电费']];
 const shortName = t => { const x = String(t).normalize('NFKC'); for (const [re, n] of ALIAS) if (re.test(x)) return n;
   return x.replace(/^[A-Z]{1,2}[\/]/, '').replace(/\d{4}[\/／]\d{1,2}/g, '').replace(/\s+/g, ' ').trim().slice(0, 16); };
 
+const LI = (title, val, cls, small) =>
+  `<li><div class="h"><span>${title}</span>${val != null ? `<b class="${cls || ''}">${val}</b>` : ''}</div>${small ? `<small>${small}</small>` : ''}</li>`;
+const signYen = d => (d >= 0 ? '+' : '−') + yen(Math.abs(d));
+
 function renderMonthInsights(rs, total) {
   $('#insTitle').textContent = '本月要点';
+  if (!rs.length) { $('#ins').innerHTML = '<li class="muted">这个月还没有记录</li>'; return; }
   const out = [];
   const isCur = ymKey(S.y, S.m) === TODAY.slice(0, 7);
   const fixed = sum(rs.filter(r => r.c === '固定费')), vari = total - fixed;
   const avg3 = avgMonths([1, 2, 3].map(k => shiftM(S.y, S.m, -k)));
-  if (!rs.length) { $('#ins').innerHTML = '<li class="muted">这个月还没有记录</li>'; return; }
-  // 1. 总体
+  // 1. 合计 vs 平时
   if (avg3) {
     const d = total - avg3.total;
-    out.push(`总共 <b>${yen(total)}</b>，比前 ${avg3.n} 个月平均${d >= 0 ? '多' : '少'} <b class="${d >= 0 ? 'up' : 'down'}">${yen(Math.abs(d))}</b>` +
-      `<small>固定费 ${yen(fixed)} ＋ 变动支出 ${yen(vari)}</small>`);
+    out.push(LI(`比前 ${avg3.n} 个月平均${d >= 0 ? '多' : '少'}`, signYen(d), d >= 0 ? 'up' : 'down',
+      `固定费 ${yen(fixed)} ＋ 变动支出 ${yen(vari)}`));
   }
-  // 2. 本月进度与预测
-  if (isCur && +TODAY.slice(8, 10) < new Date(S.y, S.m, 0).getDate()) {
-    const day = +TODAY.slice(8, 10), dim = new Date(S.y, S.m, 0).getDate();
-    const proj = fixed + vari / day * dim;
-    out.push(`已过 ${day}/${dim} 天，变动支出日均 <b>${yen(vari / day)}</b>，照这个速度月底约 <b>${yen(proj)}</b>` +
-      `<small>信用卡还没导入的部分不在里面，实际会更多一点</small>`);
+  // 2. 月底预计
+  const day = +TODAY.slice(8, 10), dim = new Date(S.y, S.m, 0).getDate();
+  if (isCur && day < dim) {
+    out.push(LI('照现在速度，月底约', yen(fixed + vari / day * dim), '',
+      `已过 ${day}/${dim} 天，变动支出日均 ${yen(vari / day)}。卡账单没导入的不算`));
   }
-  // 3. 涨得最多的分类
+  // 3. 涨/降最多的分类
   if (avg3) {
     const by = byCat(rs);
     const diffs = Object.keys({ ...by, ...avg3.cats }).map(c => [c, (by[c] || 0) - (avg3.cats[c] || 0)]).sort((a, b) => b[1] - a[1]);
-    const [c, d] = diffs[0] || [];
-    if (c && d > 3000) {
-      const top = rs.filter(r => r.c === c).sort((a, b) => b.a - a.a).slice(0, 3);
-      out.push(`多花主要在 <b>${esc(c)}</b>：比平时多 <b class="up">${yen(d)}</b>` +
-        `<small>最大几笔：${top.map(r => `${esc(shortName(r.m))} ${yen(r.a)}`).join('、')}</small>`);
+    const up = diffs[0], low = diffs[diffs.length - 1];
+    if (up && up[1] > 3000) {
+      const top = rs.filter(r => r.c === up[0]).sort((a, b) => b.a - a.a).slice(0, 3);
+      out.push(LI(`涨最多：${esc(up[0])}`, signYen(up[1]), 'up',
+        top.map(r => `${esc(shortName(r.m))} ${yen(r.a)}`).join('<br>')));
     }
-    const low = diffs[diffs.length - 1];
-    if (low && low[1] < -3000) out.push(`<b>${esc(low[0])}</b> 比平时少 <b class="down">${yen(-low[1])}</b>`);
+    if (low && low[1] < -3000) out.push(LI(`降最多：${esc(low[0])}`, signYen(low[1]), 'down', '和前 3 个月平均比'));
   }
-  // 4. 非必要比例
+  // 4. 非必要
   const un = sum(rs.filter(r => r.n !== '必要'));
   const prevs = [1, 2, 3].map(k => mRows(...shiftM(S.y, S.m, -k))).filter(x => x.length);
-  if (total) {
-    let s2 = `非必要花了 <b>${yen(un)}</b>，占 ${Math.round(un / total * 100)}%`;
-    if (prevs.length) {
-      const pr = prevs.reduce((a, x) => a + sum(x.filter(r => r.n !== '必要')), 0) / prevs.reduce((a, x) => a + sum(x), 0);
-      s2 += `<small>前 ${prevs.length} 个月平均占 ${Math.round(pr * 100)}%</small>`;
-    }
-    out.push(s2);
+  let sm = `占本月 ${Math.round(un / total * 100)}%`;
+  if (prevs.length) {
+    const pr = prevs.reduce((a, x) => a + sum(x.filter(r => r.n !== '必要')), 0) / prevs.reduce((a, x) => a + sum(x), 0);
+    sm += `，前 ${prevs.length} 个月平均占 ${Math.round(pr * 100)}%`;
   }
-  // 5. 最大几笔（不含固定费）
+  out.push(LI('非必要支出', yen(un), '', sm));
+  // 5. 最大几笔
   const big = rs.filter(r => r.c !== '固定费').sort((a, b) => b.a - a.a).slice(0, 3);
-  if (big.length) out.push(`固定费以外最大的 ${big.length} 笔<small>${big.map(r => `${r.d.slice(5)} ${esc(shortName(r.m))} ${yen(r.a)}`).join('<br>')}</small>`);
+  if (big.length) out.push(LI('最大的几笔（不含固定费）', null, '',
+    big.map(r => `${r.d.slice(5)}　${esc(shortName(r.m))}　${yen(r.a)}`).join('<br>')));
   // 6. 同比
   const ly = mRows(S.y - 1, S.m);
-  if (ly.length) { const d = total - sum(ly); out.push(`去年 ${S.m} 月是 ${yen(sum(ly))}，今年${d >= 0 ? '多' : '少'} <b class="${d >= 0 ? 'up' : 'down'}">${yen(Math.abs(d))}</b>`); }
-  else out.push(`<span class="muted">今年是记账第一年，去年同月没有数据。${nextYoY()}起这里会自动出现同比。</span>`);
-  $('#ins').innerHTML = out.map(x => `<li>${x}</li>`).join('');
+  if (ly.length) { const d = total - sum(ly); out.push(LI(`比去年 ${S.m} 月`, signYen(d), d >= 0 ? 'up' : 'down', `去年 ${S.m} 月 ${yen(sum(ly))}`)); }
+  else out.push(LI('<span class="muted">去年同月</span>', '<span class="muted">暂无</span>', '', `今年是记账第一年，${nextYoY()}起自动显示`));
+  $('#ins').innerHTML = out.join('');
 }
 
 function renderYearInsights(rs, total) {
@@ -379,21 +393,22 @@ function renderYearInsights(rs, total) {
   const n = months.length;
   const fixed = sum(rs.filter(r => r.c === '固定费')), vari = total - fixed;
   const out = [];
-  out.push(`${n} 个月共 <b>${yen(total)}</b>，月均 <b>${yen(total / n)}</b>` +
-    `<small>固定费月均 ${yen(fixed / n)}（${Math.round(fixed / total * 100)}%）＋ 变动支出月均 ${yen(vari / n)}</small>`);
-  const isCurY = S.y === +TODAY.slice(0, 4);
-  if (isCurY && n) {
+  out.push(LI(`${n} 个月月均`, yen(total / n), '',
+    `固定费 ${yen(fixed / n)}（${Math.round(fixed / total * 100)}%）＋ 变动 ${yen(vari / n)}`));
+  if (S.y === +TODAY.slice(0, 4)) {
     const remain = 12 - +TODAY.slice(5, 7);
-    if (remain > 0) out.push(`照月均算，全年大约 <b>${yen(total + total / n * remain)}</b><small>还剩 ${remain} 个月</small>`);
+    if (remain > 0) out.push(LI('全年预计', yen(total + total / n * remain), '', `按月均算，还剩 ${remain} 个月`));
   }
-  const mv = months.map(k => { const x = rs.filter(r => r.d.startsWith(k)); return [k, sum(x.filter(r => r.c !== '固定费'))]; }).sort((a, b) => b[1] - a[1]);
-  if (mv.length > 1) out.push(`变动支出最多：<b>${+mv[0][0].slice(5)} 月 ${yen(mv[0][1])}</b>；最少：<b>${+mv[mv.length - 1][0].slice(5)} 月 ${yen(mv[mv.length - 1][1])}</b>` +
-    `<small>差了 ${yen(mv[0][1] - mv[mv.length - 1][1])}，看看多的那个月花在哪（点下方柱子）</small>`);
+  const mv = months.map(k => [k, sum(rs.filter(r => r.d.startsWith(k) && r.c !== '固定费'))]).sort((a, b) => b[1] - a[1]);
+  if (mv.length > 1) {
+    const hi = mv[0], lo = mv[mv.length - 1];
+    out.push(LI(`变动支出最多：${+hi[0].slice(5)} 月`, yen(hi[1]), 'up', `最少是 ${+lo[0].slice(5)} 月 ${yen(lo[1])}。点上方柱子看那个月花在哪`));
+  }
   const un = sum(rs.filter(r => r.n !== '必要'));
-  out.push(`非必要共 <b>${yen(un)}</b>，占 ${Math.round(un / total * 100)}%，月均 ${yen(un / n)}<small>如果非必要每月少 1 万，一年就多存 12 万</small>`);
-  const ly = ROWS.filter(r => r.d.startsWith(String(S.y - 1)));
-  if (!ly.length) out.push(`<span class="muted">今年是记账第一年，没有去年可以比。${nextYoY()}起会自动出现同比。</span>`);
-  $('#ins').innerHTML = out.map(x => `<li>${x}</li>`).join('');
+  out.push(LI('非必要月均', yen(un / n), '', `占 ${Math.round(un / total * 100)}%。每月少花 1 万，一年多存 12 万`));
+  if (!ROWS.some(r => r.d.startsWith(String(S.y - 1))))
+    out.push(LI('<span class="muted">去年同期</span>', '<span class="muted">暂无</span>', '', `今年是记账第一年，${nextYoY()}起自动显示`));
+  $('#ins').innerHTML = out.join('');
   // 固定支出清单
   const fx = {}; rs.filter(r => r.c === '固定费').forEach(r => { const k = shortName(r.m); (fx[k] = fx[k] || { t: 0, ms: new Set() }); fx[k].t += r.a; fx[k].ms.add(r.d.slice(0, 7)); });
   $('#fixed').innerHTML = Object.entries(fx).sort((a, b) => b[1].t - a[1].t).slice(0, 15)
@@ -436,20 +451,20 @@ function renderChart(isM) {
 
 function fillSelect(sel, label, values) {
   const cur = sel.value;
-  sel.innerHTML = `<option value="">${label}</option>` + values.map(v => `<option>${esc(v)}</option>`).join('');
+  sel.innerHTML = `<option value="">${label}</option>` + values.map(v => `<option value="${esc(v)}">${esc(srcName(v))}</option>`).join('');
   sel.value = values.includes(cur) ? cur : '';
 }
 
 function renderList(rs, key) {
-  fillSelect($('#fSrc'), '全部来源', [...new Set(rs.map(r => r.s))].sort());
-  fillSelect($('#fCat'), '全部分类', CATS.filter(c => rs.some(r => r.c === c)));
+  fillSelect($('#fSrc'), '来源', [...new Set(rs.map(r => r.s))].sort());
+  fillSelect($('#fCat'), '分类', CATS.filter(c => rs.some(r => r.c === c)));
   const fs = $('#fSrc').value, fc = $('#fCat').value;
   const list = rs.filter(r => (!fs || r.s === fs) && (!fc || r.c === fc))
     .sort((a, b) => b.d.localeCompare(a.d) || b.row - a.row);
   $('#listTitle').textContent = `${key} 明细（${list.length} 笔${fs || fc ? '，合计 ' + yen(sum(list)) : ''}）`;
   $('#list').innerHTML = list.map(r =>
-    `<div class="item" data-row="${r.row}"><div class="t"><span>${esc(r.m)}</span><b>${yen(r.a)} ›</b></div>` +
-    `<div class="meta"><span>${r.d}</span><span>${esc(r.c)}</span><span>${esc(r.n)}</span><span>${esc(r.s)}</span></div></div>`
+    `<div class="item" data-row="${r.row}"><div class="t"><span>${esc(dispName(r.m))}</span><b>${yen(r.a)} ›</b></div>` +
+    `<div class="meta"><span>${r.d}</span><span>${esc(r.c)}</span><span>${esc(r.n)}</span><span>${esc(srcName(r.s))}</span></div></div>`
   ).join('') || '<p class="muted">没有记录</p>';
   document.querySelectorAll('#list .item').forEach(el => el.onclick = () => openEdit(ROWS.find(r => r.row === +el.dataset.row)));
 }
