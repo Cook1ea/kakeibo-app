@@ -95,7 +95,9 @@ label{display:block;color:var(--muted);font-size:14px;margin:14px 0 8px}
 .toast.show{opacity:1}
 .loading{text-align:center;color:var(--muted);padding:40px 0}
 .wrap{max-width:640px;margin:0 auto}
-.cardhead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}
+.cardhead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}
+.cardhead h2{white-space:nowrap}
+.seg button{white-space:nowrap}
 .cardhead h2{margin:0}
 .seg.sm button{padding:5px 10px;font-size:13px}
 .catrow em,.d{font-style:normal;font-size:12px;text-align:right;white-space:nowrap}
@@ -260,15 +262,16 @@ function render() {
   $('#sub').textContent = sub;
   const p = total ? Math.round(nec / total * 100) : 0;
   $('#barNec').style.width = (total ? nec / total * 100 : 0) + '%';
+  $('#barNec').parentNode.style.background = total ? '' : 'var(--line)';
   $('#legend').innerHTML =
     `<span><i class="dot" style="background:var(--blue)"></i>必要 ${yen(nec)} · ${p}%</span>` +
     `<span><i class="dot" style="background:var(--yellow)"></i>非必要 ${yen(un)} · ${total ? 100 - p : 0}%</span>`;
   const by = byCat(rs);
   const base = baseline(isM);
-  $('#cmpSeg').innerHTML = (isM ? [['prev', '比上月'], ['avg3', '比3月均'], ['yoy', '比去年']] : [['yoy', '比去年同期']])
+  $('#cmpSeg').innerHTML = (isM ? [['prev', '上月'], ['avg3', '3月均'], ['yoy', '去年']] : [['yoy', '去年同期']])
     .map(([k, l]) => `<button data-k="${k}" class="${(isM ? S.cmp : 'yoy') === k ? 'on' : ''}">${l}</button>`).join('');
   document.querySelectorAll('#cmpSeg button').forEach(b => b.onclick = () => { S.cmp = b.dataset.k; render(); });
-  $('#cmpTotal').innerHTML = base.ok
+  $('#cmpTotal').innerHTML = !total ? '' : base.ok
     ? `合计 ${yen(total)}，${base.label} ${yen(base.total)}　${delta(total, base.total)}`
     : `<span class="na">${base.why}</span>`;
   const cl = Object.entries(by).sort((a, b) => b[1] - a[1]); const mx = cl.length ? cl[0][1] : 1;
